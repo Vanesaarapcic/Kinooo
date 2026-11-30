@@ -1,0 +1,535 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Kino Zvijezda</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  /* Raspored: zaglavlje, pa jedan "korak" po ekranu (filmovi -> sjedišta -> plaćanje -> karta) */
+  :root {
+    --bg: #14151c;
+    --povrsina: #1d1f2a;
+    --rub: #343748;
+    --tekst: #eceef5;
+    --tekst-slab: #9ba0b5;
+    --akcent: #f2a33a;
+    --akcent-tekst: #1a1203;
+    --slobodno: #3a3e52;
+    --zauzeto: #23252f;
+    --greska: #ff7a7a;
+    --font-naslov: "Space Grotesk", system-ui, sans-serif;
+    --font-tekst: "Inter", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f4f5f9; --povrsina: #ffffff; --rub: #d5d8e3; --tekst: #1a1c27;
+      --tekst-slab: #5d6277; --akcent: #c9780a; --akcent-tekst: #ffffff;
+      --slobodno: #c9cde0; --zauzeto: #e6e8ef; --greska: #c0392b;
+      color-scheme: light;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f5f9; --povrsina: #ffffff; --rub: #d5d8e3; --tekst: #1a1c27;
+    --tekst-slab: #5d6277; --akcent: #c9780a; --akcent-tekst: #ffffff;
+    --slobodno: #c9cde0; --zauzeto: #e6e8ef; --greska: #c0392b;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--tekst);
+    font-family: var(--font-tekst);
+    font-size: 16px;
+    line-height: 1.5;
+    padding-block: 0 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .okvir { max-width: 960px; margin: 0 auto; }
+  h1, h2, h3 { font-family: var(--font-naslov); line-height: 1.2; margin: 0; text-wrap: balance; }
+
+  /* Zaglavlje */
+  header { padding: 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { font-family: var(--font-naslov); font-weight: 700; font-size: 1.4rem; }
+  .logo span { color: var(--akcent); }
+  header p { margin: 0; color: var(--tekst-slab); font-size: 0.9rem; }
+
+  /* Koraci */
+  .korak { display: flex; flex-direction: column; gap: 20px; }
+  .korak h2 { font-size: 1.6rem; }
+  .podnaslov { color: var(--tekst-slab); margin: 0; }
+
+  /* Filmovi */
+  .filmovi { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+  .film { background: var(--povrsina); border: 1px solid var(--rub); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .plakat { height: 200px; display: flex; align-items: flex-end; padding: 14px; font-family: var(--font-naslov); font-weight: 700; font-size: 1.3rem; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .film-info { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .film-info h3 { font-size: 1.1rem; }
+  .oznake { color: var(--tekst-slab); font-size: 0.85rem; margin: 0; }
+  .opis { margin: 0; font-size: 0.9rem; flex: 1; }
+
+  /* Dugmad */
+  button { font-family: inherit; font-size: 1rem; cursor: pointer; }
+  .dugme { background: var(--akcent); color: var(--akcent-tekst); border: 0; border-radius: 6px; padding: 10px 16px; font-weight: 600; }
+  .dugme:disabled { opacity: .4; cursor: not-allowed; }
+  .dugme-sporedno { background: transparent; color: var(--tekst); border: 1px solid var(--rub); border-radius: 6px; padding: 10px 16px; }
+  :focus-visible { outline: 3px solid var(--akcent); outline-offset: 2px; }
+
+  /* Odabir termina */
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--tekst-slab); }
+  select, input { background: var(--povrsina); color: var(--tekst); border: 1px solid var(--rub); border-radius: 6px; padding: 10px 12px; font-size: 1rem; font-family: inherit; width: 100%; }
+
+  /* Sjedišta */
+  .dvorana { background: var(--povrsina); border: 1px solid var(--rub); border-radius: 10px; padding: 20px 12px; display: flex; flex-direction: column; align-items: center; gap: 16px; overflow-x: auto; }
+  .platno { width: 80%; max-width: 360px; height: 8px; border-radius: 50%; background: var(--akcent); opacity: .7; }
+  .platno-tekst { font-size: 0.75rem; letter-spacing: .15em; text-transform: uppercase; color: var(--tekst-slab); margin-top: -8px; }
+  .sjedista { display: grid; grid-template-columns: auto repeat(8, 36px); gap: 6px; align-items: center; }
+  .slovo-reda { color: var(--tekst-slab); font-size: 0.85rem; width: 18px; }
+  .sjediste { width: 36px; height: 36px; border-radius: 6px 6px 3px 3px; border: 0; background: var(--slobodno); color: var(--tekst); font-size: 0.7rem; padding: 0; }
+  .sjediste:hover:not(:disabled) { outline: 2px solid var(--akcent); }
+  .sjediste.odabrano { background: var(--akcent); color: var(--akcent-tekst); font-weight: 700; }
+  .sjediste:disabled { background: var(--zauzeto); color: transparent; cursor: not-allowed; }
+  .legenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.85rem; color: var(--tekst-slab); justify-content: center; }
+  .legenda i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+
+  /* Sažetak i forma */
+  .sazetak { background: var(--povrsina); border: 1px solid var(--rub); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .sazetak p { margin: 0; }
+  .ukupno { font-family: var(--font-naslov); font-size: 1.3rem; font-weight: 700; }
+  .akcije { display: flex; gap: 12px; flex-wrap: wrap; }
+  form { display: flex; flex-direction: column; gap: 14px; max-width: 460px; }
+  .red-dva { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .greska { color: var(--greska); font-size: 0.9rem; margin: 0; min-height: 1.2em; }
+  .demo-upozorenje { background: var(--povrsina); border: 1px dashed var(--akcent); border-radius: 8px; padding: 12px 14px; font-size: 0.9rem; margin: 0; max-width: 460px; }
+
+  /* Karta */
+  .karta { background: var(--povrsina); border: 1px solid var(--rub); border-radius: 12px; padding: 20px; max-width: 420px; display: flex; flex-direction: column; gap: 8px; border-top: 6px solid var(--akcent); }
+  .karta .kod { font-family: var(--font-naslov); font-size: 1.4rem; letter-spacing: .1em; color: var(--akcent); }
+  .karta p { margin: 0; }
+
+  footer { margin-top: 48px; color: var(--tekst-slab); font-size: 0.85rem; }
+
+  @media (max-width: 480px) { .red-dva { grid-template-columns: 1fr; } }
+</style>
+
+<div class="okvir">
+  <header>
+    <div class="logo">Kino <span>Zvijezda</span></div>
+    <p>Rezervacija karata online</p>
+  </header>
+
+  <!-- KORAK 1: lista filmova -->
+  <section id="korak-filmovi" class="korak">
+    <div>
+      <h2>Trenutno u kinu</h2>
+      <p class="podnaslov">Izaberi film i kupi kartu za nekoliko minuta.</p>
+    </div>
+    <div class="filmovi" id="lista-filmova"></div>
+  </section>
+
+  <!-- KORAK 2: termin i sjedišta -->
+  <section id="korak-sjedista" class="korak" hidden>
+    <div>
+      <h2 id="sjedista-naslov">Film</h2>
+      <p class="podnaslov" id="sjedista-podnaslov"></p>
+    </div>
+
+    <label for="termin">Termin
+      <select id="termin"></select>
+    </label>
+
+    <div class="dvorana">
+      <div class="platno"></div>
+      <div class="platno-tekst">Platno</div>
+      <div class="sjedista" id="mapa-sjedista"></div>
+      <div class="legenda">
+        <span><i style="background: var(--slobodno)"></i>Slobodno</span>
+        <span><i style="background: var(--akcent)"></i>Tvoj izbor</span>
+        <span><i style="background: var(--zauzeto); border: 1px solid var(--rub)"></i>Zauzeto</span>
+      </div>
+    </div>
+
+    <div class="sazetak">
+      <p id="sazetak-sjedista">Nisi izabrao nijedno sjedište.</p>
+      <p class="ukupno" id="sazetak-cijena">0.00 KM</p>
+    </div>
+
+    <div class="akcije">
+      <button class="dugme-sporedno" id="nazad-na-filmove">Nazad</button>
+      <button class="dugme" id="na-placanje" disabled>Nastavi na plaćanje</button>
+    </div>
+  </section>
+
+  <!-- KORAK 3: plaćanje -->
+  <section id="korak-placanje" class="korak" hidden>
+    <div>
+      <h2>Plaćanje</h2>
+      <p class="podnaslov" id="placanje-pregled"></p>
+    </div>
+
+    <p class="demo-upozorenje">
+      Ovo je demo stranica za vježbu. Plaćanje se ne obrađuje i podaci se nigdje ne šalju.
+      Ne unosi prave podatke kartice, upiši bilo kojih 16 cifara.
+    </p>
+
+    <form id="forma-placanje" novalidate>
+      <label for="ime">Ime i prezime
+        <input id="ime" type="text" autocomplete="off">
+      </label>
+      <label for="email">Email
+        <input id="email" type="email" autocomplete="off">
+      </label>
+      <label for="broj-kartice">Broj kartice (demo)
+        <input id="broj-kartice" type="text" inputmode="numeric" placeholder="1234 5678 9012 3456" autocomplete="off">
+      </label>
+      <div class="red-dva">
+        <label for="istice">Ističe (MM/GG)
+          <input id="istice" type="text" placeholder="12/28" autocomplete="off">
+        </label>
+        <label for="cvv">CVV
+          <input id="cvv" type="text" inputmode="numeric" placeholder="123" autocomplete="off">
+        </label>
+      </div>
+      <p class="greska" id="greska-forme" role="alert"></p>
+      <div class="akcije">
+        <button type="button" class="dugme-sporedno" id="nazad-na-sjedista">Nazad</button>
+        <button type="submit" class="dugme" id="dugme-plati">Plati</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- KORAK 4: potvrda -->
+  <section id="korak-karta" class="korak" hidden>
+    <div>
+      <h2>Plaćanje uspješno</h2>
+      <p class="podnaslov">Tvoja karta je spremna. Pokaži kod na ulazu.</p>
+    </div>
+    <div class="karta">
+      <div class="kod" id="karta-kod"></div>
+      <h3 id="karta-film"></h3>
+      <p id="karta-termin"></p>
+      <p id="karta-sjedista"></p>
+      <p id="karta-kupac"></p>
+      <p class="ukupno" id="karta-ukupno"></p>
+    </div>
+    <div class="akcije">
+      <button class="dugme" id="nova-kupovina">Kupi novu kartu</button>
+    </div>
+  </section>
+
+  <footer>Kino Zvijezda je izmišljeno kino za školski projekat. Termini i cijene su primjeri.</footer>
+</div>
+
+<script>
+  // ---------- PODACI ----------
+  // Svaki film je jedan objekat u nizu. Ovdje možeš dodati nove filmove.
+  const filmovi = [
+    {
+      id: 1,
+      naslov: "Jumanji: Welcome to the Jungle",
+      zanr: "Avantura / Komedija",
+      trajanje: 119,
+      opis: "Četvoro tinejdžera upadne u staru video igru i postane likovi koje ne bi sami izabrali.",
+      vremena: ["18:00", "20:30"],
+      cijena: 8,
+      boje: ["#1f8a70", "#f2c14e"]
+    },
+    {
+      id: 2,
+      naslov: "Not Without Hope",
+      zanr: "Triler / Drama",
+      trajanje: 120,
+      opis: "Četiri prijatelja ostanu nasred hladnog mora nakon što im se prevrne čamac. Istinita priča.",
+      vremena: ["19:00", "21:30"],
+      cijena: 8,
+      boje: ["#12345a", "#4a90b8"]
+    },
+    {
+      id: 3,
+      naslov: "Inception",
+      zanr: "Znanstvena fantastika",
+      trajanje: 148,
+      opis: "Lopov koji krade ideje iz snova dobija zadatak da jednu ideju ubaci u tuđu glavu.",
+      vremena: ["17:30", "20:45"],
+      cijena: 8,
+      boje: ["#2b2f4f", "#c0562f"]
+    },
+    {
+      id: 4,
+      naslov: "Home Alone",
+      zanr: "Porodični / Komedija",
+      trajanje: 103,
+      opis: "Osmogodišnji Kevin ostane sam kod kuće i mora sam da odbrani dom od dva lopova.",
+      vremena: ["16:00", "18:00"],
+      cijena: 6,
+      boje: ["#8a1c2b", "#e8b84a"]
+    },
+    {
+      id: 5,
+      naslov: "Interstellar",
+      zanr: "Znanstvena fantastika",
+      trajanje: 169,
+      opis: "Grupa astronauta putuje kroz crvotočinu tražeći novi dom za čovječanstvo.",
+      vremena: ["19:30"],
+      cijena: 8,
+      boje: ["#0b0f1f", "#7a5a2e"]
+    },
+    {
+      id: 6,
+      naslov: "Paddington 2",
+      zanr: "Porodični / Komedija",
+      trajanje: 103,
+      opis: "Medvjedić Paddington završi u zatvoru zbog krađe koju nije počinio.",
+      vremena: ["15:30", "17:30"],
+      cijena: 6,
+      boje: ["#b3202a", "#2d4a8a"]
+    }
+  ];
+
+  const REDOVI = ["A", "B", "C", "D", "E", "F"];
+  const BROJ_U_REDU = 8;
+  const DANI = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
+
+  // ---------- STANJE ----------
+  // Ovdje pamtimo šta je korisnik do sada izabrao.
+  let izabraniFilm = null;
+  let izabraniTermin = "";
+  let izabranaSjedista = []; // npr. ["A1", "A2"]
+  let zadnjaKarta = null;
+
+  // ---------- POMOĆNE FUNKCIJE ----------
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function prikaziKorak(imeKoraka) {
+    const koraci = ["korak-filmovi", "korak-sjedista", "korak-placanje", "korak-karta"];
+    for (let i = 0; i < koraci.length; i++) {
+      $(koraci[i]).hidden = koraci[i] !== imeKoraka;
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function formatirajCijenu(broj) {
+    return broj.toFixed(2) + " KM";
+  }
+
+  // Pravi listu termina za sljedeća 3 dana, npr. "Pon 30.11. u 18:00"
+  function napraviTermine(film) {
+    const termini = [];
+    for (let d = 0; d < 3; d++) {
+      const datum = new Date();
+      datum.setDate(datum.getDate() + d);
+      const tekstDatuma = DANI[datum.getDay()] + " " + datum.getDate() + "." + (datum.getMonth() + 1) + ".";
+      for (let i = 0; i < film.vremena.length; i++) {
+        termini.push(tekstDatuma + " u " + film.vremena[i]);
+      }
+    }
+    return termini;
+  }
+
+  // Određuje koja su sjedišta već zauzeta. Računa se iz termina, pa je za isti termin uvijek isto.
+  function jeLiZauzeto(red, broj, termin) {
+    let broj_termina = 0;
+    for (let i = 0; i < termin.length; i++) {
+      broj_termina += termin.charCodeAt(i);
+    }
+    return (red * 5 + broj * 3 + broj_termina) % 6 === 0;
+  }
+
+  // ---------- KORAK 1: FILMOVI ----------
+  function prikaziFilmove() {
+    const lista = $("lista-filmova");
+    lista.innerHTML = "";
+
+    for (let i = 0; i < filmovi.length; i++) {
+      const film = filmovi[i];
+      const kartica = document.createElement("article");
+      kartica.className = "film";
+      kartica.innerHTML =
+        '<div class="plakat" style="background: linear-gradient(160deg, ' + film.boje[0] + ", " + film.boje[1] + ');">' + film.naslov + "</div>" +
+        '<div class="film-info">' +
+          "<h3>" + film.naslov + "</h3>" +
+          '<p class="oznake">' + film.zanr + " · " + film.trajanje + " min · " + formatirajCijenu(film.cijena) + "</p>" +
+          '<p class="opis">' + film.opis + "</p>" +
+          '<button class="dugme" data-id="' + film.id + '">Kupi kartu</button>' +
+        "</div>";
+      lista.appendChild(kartica);
+    }
+
+    // Kad se klikne "Kupi kartu", otvori se izbor sjedišta
+    const dugmad = lista.querySelectorAll("button");
+    for (let i = 0; i < dugmad.length; i++) {
+      dugmad[i].addEventListener("click", function () {
+        otvoriFilm(Number(this.getAttribute("data-id")));
+      });
+    }
+  }
+
+  // ---------- KORAK 2: SJEDIŠTA ----------
+  function otvoriFilm(id) {
+    for (let i = 0; i < filmovi.length; i++) {
+      if (filmovi[i].id === id) {
+        izabraniFilm = filmovi[i];
+      }
+    }
+    izabranaSjedista = [];
+
+    $("sjedista-naslov").textContent = izabraniFilm.naslov;
+    $("sjedista-podnaslov").textContent =
+      izabraniFilm.zanr + " · " + izabraniFilm.trajanje + " min · " + formatirajCijenu(izabraniFilm.cijena) + " po karti";
+
+    // Popuni padajuću listu terminima
+    const termini = napraviTermine(izabraniFilm);
+    const select = $("termin");
+    select.innerHTML = "";
+    for (let i = 0; i < termini.length; i++) {
+      const opcija = document.createElement("option");
+      opcija.value = termini[i];
+      opcija.textContent = termini[i];
+      select.appendChild(opcija);
+    }
+    izabraniTermin = termini[0];
+
+    napraviMapuSjedista();
+    azurirajSazetak();
+    prikaziKorak("korak-sjedista");
+  }
+
+  function napraviMapuSjedista() {
+    const mapa = $("mapa-sjedista");
+    mapa.innerHTML = "";
+
+    for (let r = 0; r < REDOVI.length; r++) {
+      // slovo reda
+      const slovo = document.createElement("span");
+      slovo.className = "slovo-reda";
+      slovo.textContent = REDOVI[r];
+      mapa.appendChild(slovo);
+
+      for (let b = 1; b <= BROJ_U_REDU; b++) {
+        const oznaka = REDOVI[r] + b;
+        const dugme = document.createElement("button");
+        dugme.type = "button";
+        dugme.className = "sjediste";
+        dugme.textContent = b;
+        dugme.setAttribute("aria-label", "Sjedište " + oznaka);
+
+        if (jeLiZauzeto(r, b, izabraniTermin)) {
+          dugme.disabled = true;
+        } else {
+          dugme.addEventListener("click", function () {
+            promijeniSjediste(oznaka, dugme);
+          });
+        }
+        mapa.appendChild(dugme);
+      }
+    }
+  }
+
+  function promijeniSjediste(oznaka, dugme) {
+    const mjesto = izabranaSjedista.indexOf(oznaka);
+    if (mjesto === -1) {
+      // maksimalno 6 karata odjednom
+      if (izabranaSjedista.length >= 6) {
+        return;
+      }
+      izabranaSjedista.push(oznaka);
+      dugme.classList.add("odabrano");
+    } else {
+      izabranaSjedista.splice(mjesto, 1);
+      dugme.classList.remove("odabrano");
+    }
+    azurirajSazetak();
+  }
+
+  function azurirajSazetak() {
+    const broj = izabranaSjedista.length;
+    if (broj === 0) {
+      $("sazetak-sjedista").textContent = "Nisi izabrao nijedno sjedište (najviše 6).";
+    } else {
+      $("sazetak-sjedista").textContent = "Sjedišta: " + izabranaSjedista.join(", ") + " (" + broj + " karte)";
+    }
+    $("sazetak-cijena").textContent = formatirajCijenu(broj * izabraniFilm.cijena);
+    $("na-placanje").disabled = broj === 0;
+  }
+
+  // ---------- KORAK 3: PLAĆANJE ----------
+  function idiNaPlacanje() {
+    const ukupno = izabranaSjedista.length * izabraniFilm.cijena;
+    $("placanje-pregled").textContent =
+      izabraniFilm.naslov + " · " + izabraniTermin + " · " + izabranaSjedista.join(", ") + " · " + formatirajCijenu(ukupno);
+    $("greska-forme").textContent = "";
+    prikaziKorak("korak-placanje");
+  }
+
+  // Vraća poruku greške, ili prazan tekst ako je sve u redu
+  function provjeriFormu() {
+    const ime = $("ime").value.trim();
+    const email = $("email").value.trim();
+    const kartica = $("broj-kartice").value.replace(/\s/g, "");
+    const istice = $("istice").value.trim();
+    const cvv = $("cvv").value.trim();
+
+    if (ime.length < 3) {
+      return "Upiši ime i prezime.";
+    }
+    if (email.indexOf("@") === -1 || email.indexOf(".") === -1) {
+      return "Upiši ispravnu email adresu.";
+    }
+    if (!/^\d{16}$/.test(kartica)) {
+      return "Broj kartice mora imati 16 cifara.";
+    }
+    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(istice)) {
+      return "Datum isteka upiši kao MM/GG, na primjer 12/28.";
+    }
+    if (!/^\d{3}$/.test(cvv)) {
+      return "CVV ima 3 cifre.";
+    }
+    return "";
+  }
+
+  function platiKartu(dogadjaj) {
+    dogadjaj.preventDefault(); // da se stranica ne osvježi
+
+    const greska = provjeriFormu();
+    if (greska !== "") {
+      $("greska-forme").textContent = greska;
+      return;
+    }
+
+    // Pravimo "kod karte" od nasumičnog broja
+    const kod = "KZ-" + Math.floor(100000 + Math.random() * 900000);
+    const ukupno = izabranaSjedista.length * izabraniFilm.cijena;
+
+    zadnjaKarta = kod;
+    $("karta-kod").textContent = kod;
+    $("karta-film").textContent = izabraniFilm.naslov;
+    $("karta-termin").textContent = izabraniTermin;
+    $("karta-sjedista").textContent = "Sjedišta: " + izabranaSjedista.join(", ");
+    $("karta-kupac").textContent = $("ime").value.trim() + " · " + $("email").value.trim();
+    $("karta-ukupno").textContent = "Plaćeno: " + formatirajCijenu(ukupno);
+
+    // Očisti formu da podaci ne ostanu na stranici
+    $("forma-placanje").reset();
+    prikaziKorak("korak-karta");
+  }
+
+  // ---------- POVEZIVANJE DUGMADI ----------
+  $("termin").addEventListener("change", function () {
+    izabraniTermin = this.value;
+    izabranaSjedista = []; // drugi termin ima druga slobodna mjesta
+    napraviMapuSjedista();
+    azurirajSazetak();
+  });
+  $("nazad-na-filmove").addEventListener("click", function () { prikaziKorak("korak-filmovi"); });
+  $("na-placanje").addEventListener("click", idiNaPlacanje);
+  $("nazad-na-sjedista").addEventListener("click", function () { prikaziKorak("korak-sjedista"); });
+  $("forma-placanje").addEventListener("submit", platiKartu);
+  $("nova-kupovina").addEventListener("click", function () { prikaziKorak("korak-filmovi"); });
+
+  // ---------- START ----------
+  prikaziFilmove();
+</script>
+
+</body></html>
